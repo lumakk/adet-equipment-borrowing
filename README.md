@@ -1,6 +1,37 @@
-# Campus Equipment Inventory & Borrowing System
+# Campus Equipment Borrowing System
 
-A university final project built with **ASP.NET Core MVC**, **Entity Framework Core (SQLite)**, and **Bootstrap 5**.
+A campus inventory and borrowing system for tracking equipment, managing borrowers, and handling the borrow/return workflow with overdue tracking and a dashboard overview.
+
+## Course Information
+
+- Course: Applications Development & Emerging Technologies (ADET) - Final Project
+- School: Polytechnic University of the Philippines
+- Section: BSCS 3-5
+- Academic Year: 2026-2027
+- Professor: Prof. Bedis M. Severino
+
+## Group Members
+
+- Mac Lozano
+- Gabriel Brillo
+- Isaiah Cañas
+- Rikki Celestial
+- Jarmenkel Limon
+
+## Tech Stack
+
+- ASP.NET Core MVC
+- Entity Framework Core
+- SQLite
+- Bootstrap 5
+
+## Features
+
+- Equipment inventory
+- Borrower management
+- Borrowing and returning workflow
+- Overdue tracking
+- Dashboard
 
 ## How to Run
 
