@@ -23,7 +23,7 @@
 <div class="row g-4">
     <div class="col-lg-5">
         <div class="card shadow-sm">
-            <div class="card-header bg-white fw-semibold">Details</div>
+            <div class="card-header bg-body fw-semibold">Details</div>
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-5">Full Name</dt>
@@ -52,7 +52,7 @@
         <div class="card shadow-sm">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
+                    <thead class="bg-body-tertiary">
                         <tr>
                             <th>Equipment</th>
                             <th>Borrowed</th>
@@ -74,20 +74,7 @@
                                 <td>@r.DateBorrowed.ToString("yyyy-MM-dd")</td>
                                 <td>@r.DueDate.ToString("yyyy-MM-dd")</td>
                                 <td>@(r.DateReturned?.ToString("yyyy-MM-dd") ?? "—")</td>
-                                <td>
-                                    @if (r.IsOverdue)
-                                    {
-                                        <span class="badge bg-danger">Overdue by @((DateTime.Today - r.DueDate).Days) days</span>
-                                    }
-                                    else if (r.DateReturned is not null)
-                                    {
-                                        <span class="badge bg-secondary">Returned</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-primary">Borrowed</span>
-                                    }
-                                </td>
+                                <td><partial name="_RecordStatusBadge" model="r" /></td>
                                 <td class="text-end">
                                     <a asp-controller="BorrowRecords" asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline-secondary">Details</a>
                                 </td>

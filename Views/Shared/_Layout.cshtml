@@ -4,16 +4,29 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Campus Equipment Borrowing System</title>
-    <script type="importmap"></script>
+    <script>
+        (function () {
+            var t = localStorage.getItem('bs-theme');
+            if (t) document.documentElement.setAttribute('data-bs-theme', t);
+        })();
+    </script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/EquipmentBorrowing.styles.css" asp-append-version="true" />
 </head>
-<body>
+<body class="bg-body-tertiary">
+    @{
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+        Func<string, string> Active = c => currentController == c ? "active" : "";
+        Func<string, string?> ActiveAttr = c => currentController == c ? "page" : null;
+    }
     <header>
         <nav class="navbar navbar-expand-sm navbar-dark bg-dark mb-3">
             <div class="container">
-                <a class="navbar-brand fw-semibold" asp-controller="Home" asp-action="Index">Campus Equipment Borrowing System</a>
+                <a class="navbar-brand fw-semibold" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-backpack2 me-1"></i>Campus Equipment Borrowing System
+                </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
                         aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
@@ -21,22 +34,41 @@
                 <div class="collapse navbar-collapse" id="mainNav">
                     <ul class="navbar-nav me-auto">
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Home" asp-action="Index">Dashboard</a>
+                            <a class="nav-link @Active("Home")" aria-current="@(ActiveAttr("Home"))" asp-controller="Home" asp-action="Index">
+                                <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Equipment" asp-action="Index">Equipment</a>
+                            <a class="nav-link @Active("Equipment")" aria-current="@(ActiveAttr("Equipment"))" asp-controller="Equipment" asp-action="Index">
+                                <i class="bi bi-box-seam me-1"></i>Equipment
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Categories" asp-action="Index">Categories</a>
+                            <a class="nav-link @Active("Categories")" aria-current="@(ActiveAttr("Categories"))" asp-controller="Categories" asp-action="Index">
+                                <i class="bi bi-tags me-1"></i>Categories
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Borrowers" asp-action="Index">Borrowers</a>
+                            <a class="nav-link @Active("Borrowers")" aria-current="@(ActiveAttr("Borrowers"))" asp-controller="Borrowers" asp-action="Index">
+                                <i class="bi bi-people me-1"></i>Borrowers
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="BorrowRecords" asp-action="Index">Borrow Records</a>
+                            <a class="nav-link @Active("BorrowRecords")" aria-current="@(ActiveAttr("BorrowRecords"))" asp-controller="BorrowRecords" asp-action="Index">
+                                <i class="bi bi-arrow-left-right me-1"></i>Borrow Records
+                            </a>
                         </li>
                     </ul>
-                    <a class="btn btn-success btn-sm" asp-controller="BorrowRecords" asp-action="Create">Quick Borrow</a>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-outline-light btn-sm" id="themeToggle"
+                                data-bs-toggle="tooltip" data-bs-placement="bottom" title="Toggle dark mode"
+                                aria-label="Toggle dark mode">
+                            <i class="bi bi-moon-stars" id="themeIcon"></i>
+                        </button>
+                        <a class="btn btn-success btn-sm" asp-controller="BorrowRecords" asp-action="Create">
+                            <i class="bi bi-plus-circle me-1"></i>Quick Borrow
+                        </a>
+                    </div>
                 </div>
             </div>
         </nav>
@@ -45,14 +77,14 @@
         @if (TempData["Success"] is string success)
         {
             <div class="alert alert-success alert-dismissible fade show" role="alert">
-                @success
+                <i class="bi bi-check-circle me-1"></i>@success
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         }
         @if (TempData["Error"] is string error)
         {
             <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                @error
+                <i class="bi bi-exclamation-triangle me-1"></i>@error
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         }
@@ -62,13 +94,35 @@
     </div>
 
     <footer class="border-top footer text-muted mt-4">
-        <div class="container py-3">
-            &copy; @DateTime.Now.Year - Campus Equipment Borrowing System
+        <div class="container py-3 d-flex justify-content-between flex-wrap gap-2">
+            <span>&copy; @DateTime.Now.Year - Campus Equipment Borrowing System</span>
+            <span><i class="bi bi-mortarboard me-1"></i>University Final Project</span>
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var btn = document.getElementById('themeToggle');
+            var icon = document.getElementById('themeIcon');
+            function sync() {
+                var dark = root.getAttribute('data-bs-theme') === 'dark';
+                icon.className = dark ? 'bi bi-sun' : 'bi bi-moon-stars';
+            }
+            sync();
+            btn.addEventListener('click', function () {
+                var next = root.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+                root.setAttribute('data-bs-theme', next);
+                localStorage.setItem('bs-theme', next);
+                sync();
+            });
+            document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+                new bootstrap.Tooltip(el);
+            });
+        })();
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

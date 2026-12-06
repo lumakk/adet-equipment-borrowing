@@ -12,7 +12,7 @@ public class BorrowRecordsController : Controller
     private readonly AppDbContext _db;
     public BorrowRecordsController(AppDbContext db) => _db = db;
 
-    public async Task<IActionResult> Index(string? filter, string? search)
+    public async Task<IActionResult> Index(string? filter, string? search, int page = 1)
     {
         filter = string.IsNullOrWhiteSpace(filter) ? "All" : filter;
 
@@ -38,7 +38,26 @@ public class BorrowRecordsController : Controller
         ViewBag.Filter = filter;
         ViewBag.Search = search;
 
-        var records = await query.OrderByDescending(r => r.DateBorrowed).ToListAsync();
+        const int pageSize = 10;
+        var total = await query.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
+        ViewBag.Pagination = new PaginationViewModel
+        {
+            Page = page,
+            TotalPages = totalPages,
+            RouteValues = new Dictionary<string, string>
+            {
+                ["filter"] = filter,
+                ["search"] = search ?? "",
+            },
+        };
+
+        var records = await query.OrderByDescending(r => r.DateBorrowed)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
         return View(records);
     }
 
@@ -242,6 +261,12 @@ public class BorrowRecordsController : Controller
                 .Select(e => new { e.Id, Text = $"{e.Name} ({e.AssetTag})" })
                 .ToListAsync(),
             "Id", "Text", equipmentId);
+
+        ViewBag.EquipmentInfo = await _db.Equipment
+            .Where(e => e.Status == EquipmentStatus.Available)
+            .OrderBy(e => e.Name)
+            .Select(e => new { e.Id, Info = $"{e.Category!.Name} · {e.Condition}" })
+            .ToDictionaryAsync(x => x.Id, x => x.Info);
 
         ViewBag.Borrowers = new SelectList(
             await _db.Borrowers

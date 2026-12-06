@@ -1,0 +1,28 @@
+@model EquipmentBorrowing.Models.BorrowRecord
+@if (Model.IsOverdue)
+{
+    <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle">
+        <i class="bi bi-clock-history me-1"></i>Overdue by @((DateTime.Today - Model.DueDate).Days) days
+    </span>
+}
+else if (Model.DateReturned is not null)
+{
+    @if (Model.DateReturned > Model.DueDate)
+    {
+        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+            <i class="bi bi-alarm me-1"></i>Returned late
+        </span>
+    }
+    else
+    {
+        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">
+            <i class="bi bi-check2-circle me-1"></i>Returned
+        </span>
+    }
+}
+else
+{
+    <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle">
+        <i class="bi bi-arrow-left-right me-1"></i>Borrowed
+    </span>
+}

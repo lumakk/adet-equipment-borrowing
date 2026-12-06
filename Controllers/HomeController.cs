@@ -36,7 +36,8 @@ public class HomeController : Controller
         vm.RecentRecords = await _db.BorrowRecords
             .Include(r => r.Equipment)
             .Include(r => r.Borrower)
-            .OrderByDescending(r => r.Id)
+            .OrderByDescending(r => r.DateBorrowed)
+            .ThenByDescending(r => r.Id)
             .Take(5)
             .ToListAsync();
 

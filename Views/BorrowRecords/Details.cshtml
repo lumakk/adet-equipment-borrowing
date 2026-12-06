@@ -21,7 +21,7 @@
 <div class="row g-4">
     <div class="col-lg-6">
         <div class="card shadow-sm">
-            <div class="card-header bg-white fw-semibold">Record</div>
+            <div class="card-header bg-body fw-semibold">Record</div>
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-5">Date Borrowed</dt>
@@ -31,20 +31,7 @@
                     <dt class="col-5">Date Returned</dt>
                     <dd class="col-7">@(Model.DateReturned?.ToString("yyyy-MM-dd") ?? "Not yet returned")</dd>
                     <dt class="col-5">Status</dt>
-                    <dd class="col-7">
-                        @if (Model.IsOverdue)
-                        {
-                            <span class="badge bg-danger">Overdue by @((DateTime.Today - Model.DueDate).Days) days</span>
-                        }
-                        else if (Model.DateReturned is not null)
-                        {
-                            <span class="badge bg-secondary">Returned</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-primary">Borrowed</span>
-                        }
-                    </dd>
+                    <dd class="col-7"><partial name="_RecordStatusBadge" model="Model" /></dd>
                     <dt class="col-5">Condition on Return</dt>
                     <dd class="col-7">@(Model.ConditionOnReturn?.ToString() ?? "—")</dd>
                     <dt class="col-5">Remarks</dt>
@@ -56,7 +43,7 @@
 
     <div class="col-lg-6">
         <div class="card shadow-sm mb-4">
-            <div class="card-header bg-white fw-semibold">Equipment</div>
+            <div class="card-header bg-body fw-semibold">Equipment</div>
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-5">Name</dt>
@@ -73,7 +60,7 @@
         </div>
 
         <div class="card shadow-sm">
-            <div class="card-header bg-white fw-semibold">Borrower</div>
+            <div class="card-header bg-body fw-semibold">Borrower</div>
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-5">Name</dt>
