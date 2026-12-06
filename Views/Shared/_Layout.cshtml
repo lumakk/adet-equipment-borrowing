@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/EquipmentBorrowing.styles.css" asp-append-version="true" />
 </head>
-<body class="bg-body-tertiary">
+<body class="d-flex flex-column min-vh-100 bg-body-tertiary">
     @{
         var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
         Func<string, string> Active = c => currentController == c ? "active" : "";
@@ -23,7 +23,7 @@
     }
     <header>
         <nav class="navbar navbar-expand-sm navbar-dark bg-dark mb-3">
-            <div class="container">
+    <div class="container flex-grow-1">
                 <a class="navbar-brand fw-semibold" asp-controller="Home" asp-action="Index">
                     <i class="bi bi-backpack2 me-1"></i>Campus Equipment Borrowing System
                 </a>
@@ -93,12 +93,12 @@
         </main>
     </div>
 
-    <footer class="border-top footer text-muted mt-4">
-        <div class="container py-3 d-flex justify-content-between flex-wrap gap-2">
+    <footer class="border-top text-muted mt-auto py-3">
+        <div class="container d-flex flex-wrap justify-content-between gap-2 text-center">
             <span>&copy; @DateTime.Now.Year - Campus Equipment Borrowing System</span>
             <span><i class="bi bi-mortarboard me-1"></i>University Final Project</span>
         </div>
-        <div class="container pb-3 text-center">
+        <div class="container text-center mt-1">
             <div class="text-muted small">
                 A project for Applications Development &amp; Emerging Technologies (ADET) ·
                 Polytechnic University of the Philippines ·
