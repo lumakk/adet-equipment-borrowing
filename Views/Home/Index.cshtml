@@ -1,8 +1,146 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model EquipmentBorrowing.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Dashboard</h1>
+        <p class="text-muted mb-0">Campus Equipment Inventory &amp; Borrowing overview</p>
+    </div>
+    <a asp-controller="BorrowRecords" asp-action="Create" class="btn btn-success btn-lg">Quick Borrow</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <div class="fs-2 fw-bold text-primary">@Model.TotalEquipment</div>
+                <div class="text-muted">Total Equipment</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <div class="fs-2 fw-bold text-success">@Model.AvailableCount</div>
+                <div class="text-muted">Available</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <div class="fs-2 fw-bold text-primary">@Model.BorrowedCount</div>
+                <div class="text-muted">Borrowed</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body">
+                <div class="fs-2 fw-bold text-warning">@Model.MaintenanceCount</div>
+                <div class="text-muted">Under Maintenance</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card shadow-sm text-center h-100 @(Model.OverdueCount > 0 ? "border-danger" : null)">
+            <div class="card-body">
+                <div class="fs-2 fw-bold @(Model.OverdueCount > 0 ? "text-danger" : "text-muted")">@Model.OverdueCount</div>
+                <div class="text-muted">Overdue Returns</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Overdue Returns</span>
+                <a asp-controller="BorrowRecords" asp-action="Index" asp-route-filter="Overdue" class="btn btn-sm btn-outline-danger">View all</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Equipment</th>
+                            <th>Borrower</th>
+                            <th>Due</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.OverdueRecords.Any())
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-4">No overdue returns. </td></tr>
+                        }
+                        @foreach (var r in Model.OverdueRecords)
+                        {
+                            <tr class="table-danger">
+                                <td>@r.Equipment?.Name</td>
+                                <td>@r.Borrower?.FullName</td>
+                                <td>@r.DueDate.ToString("yyyy-MM-dd")</td>
+                                <td><span class="badge bg-danger">Overdue by @((DateTime.Today - r.DueDate).Days) days</span></td>
+                                <td class="text-end">
+                                    <a asp-controller="BorrowRecords" asp-action="Return" asp-route-id="@r.Id" class="btn btn-sm btn-success">Return</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Recent Borrow Records</span>
+                <a asp-controller="BorrowRecords" asp-action="Index" class="btn btn-sm btn-outline-primary">View all</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Equipment</th>
+                            <th>Borrower</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.RecentRecords.Any())
+                        {
+                            <tr><td colspan="3" class="text-center text-muted py-4">No records yet.</td></tr>
+                        }
+                        @foreach (var r in Model.RecentRecords)
+                        {
+                            <tr class="@(r.IsOverdue ? "table-danger" : null)">
+                                <td>
+                                    <a asp-controller="BorrowRecords" asp-action="Details" asp-route-id="@r.Id" class="text-decoration-none">@r.Equipment?.Name</a>
+                                </td>
+                                <td>@r.Borrower?.FullName</td>
+                                <td>
+                                    @if (r.IsOverdue)
+                                    {
+                                        <span class="badge bg-danger">Overdue</span>
+                                    }
+                                    else if (r.DateReturned is not null)
+                                    {
+                                        <span class="badge bg-secondary">Returned</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-primary">Borrowed</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 </div>
