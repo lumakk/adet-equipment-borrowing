@@ -18,11 +18,13 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<Category>(e =>
         {
+            e.Property(c => c.Name).UseCollation("NOCASE");
             e.HasIndex(c => c.Name).IsUnique();
         });
 
         modelBuilder.Entity<Equipment>(e =>
         {
+            e.Property(x => x.AssetTag).UseCollation("NOCASE");
             e.HasIndex(x => x.AssetTag).IsUnique();
             e.Property(x => x.Condition).HasConversion<string>();
             e.Property(x => x.Status).HasConversion<string>();
@@ -34,6 +36,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<Borrower>(e =>
         {
+            e.Property(b => b.IdNumber).UseCollation("NOCASE");
             e.HasIndex(b => b.IdNumber).IsUnique();
             e.Property(b => b.BorrowerType).HasConversion<string>();
         });

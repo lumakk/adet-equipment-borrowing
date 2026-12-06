@@ -50,19 +50,37 @@ public class EquipmentController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Equipment equipment)
+    public async Task<IActionResult> Create(
+        [Bind("Name,AssetTag,CategoryId,Description,Condition,Status,DateAcquired")] Equipment equipment)
     {
-        if (await _db.Equipment.AnyAsync(e => e.AssetTag == equipment.AssetTag))
+        if (await _db.Equipment.AnyAsync(e => e.AssetTag.ToLower() == equipment.AssetTag.ToLower()))
             ModelState.AddModelError(nameof(Equipment.AssetTag), "An equipment with this asset tag already exists.");
+
+        if (!await _db.Categories.AnyAsync(c => c.Id == equipment.CategoryId))
+            ModelState.AddModelError(nameof(Equipment.CategoryId), "The selected category does not exist.");
+
+        if (equipment.Status == EquipmentStatus.Borrowed)
+            ModelState.AddModelError(nameof(Equipment.Status),
+                "Status cannot be set to Borrowed manually. It is set automatically when the item is borrowed.");
 
         if (!ModelState.IsValid)
         {
-            ViewBag.Categories = new SelectList(await _db.Categories.OrderBy(c => c.Name).ToListAsync(), "Id", "Name", equipment.CategoryId);
+            await PopulateCategories(equipment.CategoryId);
             return View(equipment);
         }
 
-        _db.Equipment.Add(equipment);
-        await _db.SaveChangesAsync();
+        try
+        {
+            _db.Equipment.Add(equipment);
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            ModelState.AddModelError(nameof(Equipment.AssetTag), "An equipment with this asset tag already exists.");
+            await PopulateCategories(equipment.CategoryId);
+            return View(equipment);
+        }
+
         TempData["Success"] = "Equipment created successfully.";
         return RedirectToAction(nameof(Index));
     }
@@ -79,22 +97,29 @@ public class EquipmentController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, Equipment equipment)
+    public async Task<IActionResult> Edit(int id,
+        [Bind("Name,AssetTag,CategoryId,Description,Condition,Status,DateAcquired")] Equipment equipment)
     {
-        if (id != equipment.Id) return NotFound();
-
-        if (await _db.Equipment.AnyAsync(e => e.AssetTag == equipment.AssetTag && e.Id != id))
-            ModelState.AddModelError(nameof(Equipment.AssetTag), "An equipment with this asset tag already exists.");
+        equipment.Id = id;
 
         var existing = await _db.Equipment.FindAsync(id);
         if (existing is null) return NotFound();
 
+        if (await _db.Equipment.AnyAsync(e => e.Id != id && e.AssetTag.ToLower() == equipment.AssetTag.ToLower()))
+            ModelState.AddModelError(nameof(Equipment.AssetTag), "An equipment with this asset tag already exists.");
+
+        if (!await _db.Categories.AnyAsync(c => c.Id == equipment.CategoryId))
+            ModelState.AddModelError(nameof(Equipment.CategoryId), "The selected category does not exist.");
+
         if (existing.Status == EquipmentStatus.Borrowed && equipment.Status != EquipmentStatus.Borrowed)
             ModelState.AddModelError(nameof(Equipment.Status), "Equipment that is currently borrowed cannot be set to a different status manually. Return it first.");
+        else if (existing.Status != EquipmentStatus.Borrowed && equipment.Status == EquipmentStatus.Borrowed)
+            ModelState.AddModelError(nameof(Equipment.Status),
+                "Status cannot be set to Borrowed manually. It is set automatically when the item is borrowed.");
 
         if (!ModelState.IsValid)
         {
-            ViewBag.Categories = new SelectList(await _db.Categories.OrderBy(c => c.Name).ToListAsync(), "Id", "Name", equipment.CategoryId);
+            await PopulateCategories(equipment.CategoryId);
             ViewBag.IsBorrowed = existing.Status == EquipmentStatus.Borrowed;
             return View(equipment);
         }
@@ -106,7 +131,19 @@ public class EquipmentController : Controller
         existing.Condition = equipment.Condition;
         existing.Status = equipment.Status;
         existing.DateAcquired = equipment.DateAcquired;
-        await _db.SaveChangesAsync();
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            ModelState.AddModelError(nameof(Equipment.AssetTag), "An equipment with this asset tag already exists.");
+            await PopulateCategories(equipment.CategoryId);
+            ViewBag.IsBorrowed = existing.Status == EquipmentStatus.Borrowed;
+            return View(equipment);
+        }
+
         TempData["Success"] = "Equipment updated successfully.";
         return RedirectToAction(nameof(Index));
     }
@@ -130,15 +167,31 @@ public class EquipmentController : Controller
             .FirstOrDefaultAsync(e => e.Id == id);
         if (equipment is null) return NotFound();
 
-        if (equipment.BorrowRecords.Any())
+        if (await _db.BorrowRecords.AnyAsync(r => r.EquipmentId == id))
         {
-            TempData["Error"] = $"Cannot delete \"{equipment.Name}\" because it has {equipment.BorrowRecords.Count} borrow record(s).";
+            var count = await _db.BorrowRecords.CountAsync(r => r.EquipmentId == id);
+            TempData["Error"] = $"Cannot delete \"{equipment.Name}\" because it has {count} borrow record(s).";
             return RedirectToAction(nameof(Delete), new { id });
         }
 
-        _db.Equipment.Remove(equipment);
-        await _db.SaveChangesAsync();
+        try
+        {
+            _db.Equipment.Remove(equipment);
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            TempData["Error"] = $"Cannot delete \"{equipment.Name}\" because it has borrow record(s).";
+            return RedirectToAction(nameof(Delete), new { id });
+        }
+
         TempData["Success"] = "Equipment deleted successfully.";
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task PopulateCategories(int? selectedId)
+    {
+        ViewBag.Categories = new SelectList(
+            await _db.Categories.OrderBy(c => c.Name).ToListAsync(), "Id", "Name", selectedId);
     }
 }

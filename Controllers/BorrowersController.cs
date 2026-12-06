@@ -35,15 +35,25 @@ public class BorrowersController : Controller
     public IActionResult Create() => View();
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Borrower borrower)
+    public async Task<IActionResult> Create(
+        [Bind("FullName,IdNumber,BorrowerType,Email,ContactNumber,Department")] Borrower borrower)
     {
-        if (await _db.Borrowers.AnyAsync(b => b.IdNumber == borrower.IdNumber))
+        if (await _db.Borrowers.AnyAsync(b => b.IdNumber.ToLower() == borrower.IdNumber.ToLower()))
             ModelState.AddModelError(nameof(Borrower.IdNumber), "A borrower with this ID number already exists.");
 
         if (!ModelState.IsValid) return View(borrower);
 
-        _db.Borrowers.Add(borrower);
-        await _db.SaveChangesAsync();
+        try
+        {
+            _db.Borrowers.Add(borrower);
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            ModelState.AddModelError(nameof(Borrower.IdNumber), "A borrower with this ID number already exists.");
+            return View(borrower);
+        }
+
         TempData["Success"] = "Borrower created successfully.";
         return RedirectToAction(nameof(Index));
     }
@@ -57,11 +67,12 @@ public class BorrowersController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, Borrower borrower)
+    public async Task<IActionResult> Edit(int id,
+        [Bind("FullName,IdNumber,BorrowerType,Email,ContactNumber,Department")] Borrower borrower)
     {
-        if (id != borrower.Id) return NotFound();
+        borrower.Id = id;
 
-        if (await _db.Borrowers.AnyAsync(b => b.IdNumber == borrower.IdNumber && b.Id != id))
+        if (await _db.Borrowers.AnyAsync(b => b.Id != id && b.IdNumber.ToLower() == borrower.IdNumber.ToLower()))
             ModelState.AddModelError(nameof(Borrower.IdNumber), "A borrower with this ID number already exists.");
 
         if (!ModelState.IsValid) return View(borrower);
@@ -75,7 +86,17 @@ public class BorrowersController : Controller
         existing.Email = borrower.Email;
         existing.ContactNumber = borrower.ContactNumber;
         existing.Department = borrower.Department;
-        await _db.SaveChangesAsync();
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            ModelState.AddModelError(nameof(Borrower.IdNumber), "A borrower with this ID number already exists.");
+            return View(borrower);
+        }
+
         TempData["Success"] = "Borrower updated successfully.";
         return RedirectToAction(nameof(Index));
     }
@@ -98,14 +119,24 @@ public class BorrowersController : Controller
             .FirstOrDefaultAsync(b => b.Id == id);
         if (borrower is null) return NotFound();
 
-        if (borrower.BorrowRecords.Any())
+        if (await _db.BorrowRecords.AnyAsync(r => r.BorrowerId == id))
         {
-            TempData["Error"] = $"Cannot delete \"{borrower.FullName}\" because they have {borrower.BorrowRecords.Count} borrow record(s).";
+            var count = await _db.BorrowRecords.CountAsync(r => r.BorrowerId == id);
+            TempData["Error"] = $"Cannot delete \"{borrower.FullName}\" because they have {count} borrow record(s).";
             return RedirectToAction(nameof(Delete), new { id });
         }
 
-        _db.Borrowers.Remove(borrower);
-        await _db.SaveChangesAsync();
+        try
+        {
+            _db.Borrowers.Remove(borrower);
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            TempData["Error"] = $"Cannot delete \"{borrower.FullName}\" because they have borrow record(s).";
+            return RedirectToAction(nameof(Delete), new { id });
+        }
+
         TempData["Success"] = "Borrower deleted successfully.";
         return RedirectToAction(nameof(Index));
     }

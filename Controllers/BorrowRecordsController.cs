@@ -75,29 +75,22 @@ public class BorrowRecordsController : Controller
         if (model.DueDate < model.DateBorrowed)
             ModelState.AddModelError(nameof(model.DueDate), "Due date must be on or after the borrow date.");
 
-        var equipment = model.SelectedEquipmentId is null
-            ? null
-            : await _db.Equipment.FindAsync(model.SelectedEquipmentId);
-
-        if (model.SelectedEquipmentId is not null && equipment is null)
-            ModelState.AddModelError(nameof(model.SelectedEquipmentId), "Selected equipment does not exist.");
-        else if (equipment is not null && equipment.Status != EquipmentStatus.Available)
-            ModelState.AddModelError(nameof(model.SelectedEquipmentId), $"\"{equipment.Name}\" is not available for borrowing.");
-
-        var borrower = model.SelectedBorrowerId is null
-            ? null
-            : await _db.Borrowers.FindAsync(model.SelectedBorrowerId);
-
-        if (model.SelectedBorrowerId is not null && borrower is null)
-            ModelState.AddModelError(nameof(model.SelectedBorrowerId), "Selected borrower does not exist.");
-
-        if (borrower is not null)
+        Equipment? equipment = null;
+        if (model.SelectedEquipmentId is not null)
         {
-            var activeCount = await _db.BorrowRecords
-                .CountAsync(r => r.BorrowerId == borrower.Id && r.DateReturned == null);
-            if (activeCount >= 3)
-                ModelState.AddModelError(nameof(model.SelectedBorrowerId),
-                    $"{borrower.FullName} already has 3 active borrows and cannot borrow more items.");
+            equipment = await _db.Equipment.FindAsync(model.SelectedEquipmentId);
+            if (equipment is null)
+                ModelState.AddModelError(nameof(model.SelectedEquipmentId), "Selected equipment does not exist.");
+            else if (equipment.Status != EquipmentStatus.Available)
+                ModelState.AddModelError(nameof(model.SelectedEquipmentId), $"\"{equipment.Name}\" is not available for borrowing.");
+        }
+
+        Borrower? borrower = null;
+        if (model.SelectedBorrowerId is not null)
+        {
+            borrower = await _db.Borrowers.FindAsync(model.SelectedBorrowerId);
+            if (borrower is null)
+                ModelState.AddModelError(nameof(model.SelectedBorrowerId), "Selected borrower does not exist.");
         }
 
         if (!ModelState.IsValid)
@@ -106,17 +99,50 @@ public class BorrowRecordsController : Controller
             return View(model);
         }
 
-        _db.BorrowRecords.Add(new BorrowRecord
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        try
         {
-            EquipmentId = equipment!.Id,
-            BorrowerId = borrower!.Id,
-            DateBorrowed = model.DateBorrowed,
-            DueDate = model.DueDate,
-        });
-        equipment.Status = EquipmentStatus.Borrowed;
+            var claimed = await _db.Equipment
+                .Where(e => e.Id == equipment!.Id && e.Status == EquipmentStatus.Available)
+                .ExecuteUpdateAsync(s => s.SetProperty(e => e.Status, EquipmentStatus.Borrowed));
+            if (claimed != 1)
+            {
+                await transaction.RollbackAsync();
+                ModelState.AddModelError(nameof(model.SelectedEquipmentId),
+                    "This equipment was just borrowed by someone else.");
+                await PopulateDropdowns(model.SelectedEquipmentId, model.SelectedBorrowerId);
+                return View(model);
+            }
 
-        await _db.SaveChangesAsync();
-        TempData["Success"] = $"\"{equipment.Name}\" has been borrowed successfully.";
+            var activeCount = await _db.BorrowRecords
+                .CountAsync(r => r.BorrowerId == borrower!.Id && r.DateReturned == null);
+            if (activeCount >= 3)
+            {
+                await transaction.RollbackAsync();
+                ModelState.AddModelError(nameof(model.SelectedBorrowerId),
+                    $"{borrower!.FullName} already has 3 active borrows and cannot borrow more items.");
+                await PopulateDropdowns(model.SelectedEquipmentId, model.SelectedBorrowerId);
+                return View(model);
+            }
+
+            _db.BorrowRecords.Add(new BorrowRecord
+            {
+                EquipmentId = equipment!.Id,
+                BorrowerId = borrower!.Id,
+                DateBorrowed = model.DateBorrowed,
+                DueDate = model.DueDate,
+            });
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Unable to save the borrow record. Please try again.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        TempData["Success"] = $"\"{equipment!.Name}\" has been borrowed successfully.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -144,7 +170,6 @@ public class BorrowRecordsController : Controller
 
         var record = await _db.BorrowRecords
             .Include(r => r.Equipment)
-            .Include(r => r.Borrower)
             .FirstOrDefaultAsync(r => r.Id == id);
         if (record is null) return NotFound();
 
@@ -163,26 +188,47 @@ public class BorrowRecordsController : Controller
             return View("Return", model);
         }
 
-        record.DateReturned = DateTime.Today;
-        record.ConditionOnReturn = model.ConditionOnReturn;
-        record.Remarks = model.Remarks;
-
-        var equipment = record.Equipment;
-        if (equipment is not null)
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        try
         {
-            if (model.ConditionOnReturn == EquipmentCondition.Damaged)
+            var claimed = await _db.BorrowRecords
+                .Where(r => r.Id == id && r.DateReturned == null)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(r => r.DateReturned, DateTime.Today)
+                    .SetProperty(r => r.ConditionOnReturn, (EquipmentCondition?)model.ConditionOnReturn)
+                    .SetProperty(r => r.Remarks, model.Remarks));
+            if (claimed != 1)
             {
-                equipment.Status = EquipmentStatus.UnderMaintenance;
-                equipment.Condition = EquipmentCondition.Damaged;
+                await transaction.RollbackAsync();
+                TempData["Error"] = "This record has already been returned.";
+                return RedirectToAction(nameof(Details), new { id });
             }
-            else
+
+            var equipment = record.Equipment;
+            if (equipment is not null)
             {
-                equipment.Status = EquipmentStatus.Available;
-                equipment.Condition = model.ConditionOnReturn;
+                if (model.ConditionOnReturn == EquipmentCondition.Damaged)
+                {
+                    equipment.Status = EquipmentStatus.UnderMaintenance;
+                    equipment.Condition = EquipmentCondition.Damaged;
+                }
+                else
+                {
+                    equipment.Status = EquipmentStatus.Available;
+                    equipment.Condition = model.ConditionOnReturn;
+                }
             }
+
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Unable to save the return. Please try again.";
+            return RedirectToAction(nameof(Details), new { id });
         }
 
-        await _db.SaveChangesAsync();
         TempData["Success"] = "Item returned successfully.";
         return RedirectToAction(nameof(Details), new { id });
     }

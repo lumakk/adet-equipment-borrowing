@@ -17,10 +17,12 @@ public class BorrowCreateViewModel
 
     [DataType(DataType.Date)]
     [Display(Name = "Date Borrowed")]
+    [DateRange]
     public DateTime DateBorrowed { get; set; } = DateTime.Today;
 
     [DataType(DataType.Date)]
     [Display(Name = "Due Date")]
+    [DateRange]
     public DateTime DueDate { get; set; } = DateTime.Today.AddDays(7);
 }
 

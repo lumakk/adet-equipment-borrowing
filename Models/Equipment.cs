@@ -25,6 +25,7 @@ public class Equipment
 
     [DataType(DataType.Date)]
     [Display(Name = "Date Acquired")]
+    [DateRange]
     public DateTime DateAcquired { get; set; } = DateTime.Today;
 
     public List<BorrowRecord> BorrowRecords { get; set; } = new();

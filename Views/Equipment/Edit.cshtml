@@ -62,7 +62,8 @@
                             }
                             else
                             {
-                                <select asp-for="Status" class="form-select" asp-items="Html.GetEnumSelectList<EquipmentStatus>()"></select>
+                                <select asp-for="Status" class="form-select"
+                                        asp-items="Html.GetEnumSelectList<EquipmentStatus>().Where(x => x.Text != nameof(EquipmentStatus.Borrowed))"></select>
                             }
                             <span asp-validation-for="Status" class="text-danger"></span>
                         </div>
