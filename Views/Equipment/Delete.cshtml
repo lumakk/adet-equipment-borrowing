@@ -1,0 +1,46 @@
+@model EquipmentBorrowing.Models.Equipment
+@{
+    ViewData["Title"] = "Delete Equipment";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Equipment</a></li>
+        <li class="breadcrumb-item active">@Model.Name</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-4">Delete Equipment</h1>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-danger">
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    Are you sure you want to delete <strong>@Model.Name</strong> (@Model.AssetTag)?
+                    @if (Model.BorrowRecords.Any())
+                    {
+                        <div class="mt-2">This equipment has <strong>@Model.BorrowRecords.Count</strong> borrow record(s) and cannot be deleted.</div>
+                    }
+                </div>
+
+                <dl class="row">
+                    <dt class="col-sm-4">Asset Tag</dt>
+                    <dd class="col-sm-8 font-monospace">@Model.AssetTag</dd>
+                    <dt class="col-sm-4">Category</dt>
+                    <dd class="col-sm-8">@Model.Category?.Name</dd>
+                    <dt class="col-sm-4">Status</dt>
+                    <dd class="col-sm-8">@Model.Status</dd>
+                    <dt class="col-sm-4">Condition</dt>
+                    <dd class="col-sm-8">@Model.Condition</dd>
+                </dl>
+
+                <form asp-action="Delete" method="post" class="d-flex gap-2">
+                    <input type="hidden" asp-for="Id" />
+                    <button type="submit" class="btn btn-danger" disabled="@(Model.BorrowRecords.Any())">Delete</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

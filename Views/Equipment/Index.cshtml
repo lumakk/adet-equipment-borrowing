@@ -1,0 +1,98 @@
+@model List<EquipmentBorrowing.Models.Equipment>
+@{
+    ViewData["Title"] = "Equipment";
+    var categories = (SelectList)ViewBag.Categories;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Equipment</h1>
+    <a asp-action="Create" class="btn btn-primary">Add Equipment</a>
+</div>
+
+<form method="get" class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Search</label>
+                <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Name or asset tag" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Category</label>
+                <select name="categoryId" class="form-select" asp-items="categories">
+                    <option value="">All categories</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All statuses</option>
+                    @foreach (EquipmentStatus s in Enum.GetValues<EquipmentStatus>())
+                    {
+                        var selected = (ViewBag.Status is EquipmentStatus vs && vs == s) ? "selected" : null;
+                        <option value="@s" selected="@selected">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-outline-primary">Filter</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Asset Tag</th>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Condition</th>
+                    <th>Status</th>
+                    <th>Acquired</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No equipment matches your filters.</td></tr>
+                }
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="font-monospace">@item.AssetTag</td>
+                        <td class="fw-semibold">@item.Name</td>
+                        <td>@item.Category?.Name</td>
+                        <td>@item.Condition</td>
+                        <td>
+                            @switch (item.Status)
+                            {
+                                case EquipmentStatus.Available:
+                                    <span class="badge bg-success">Available</span>
+                                    break;
+                                case EquipmentStatus.Borrowed:
+                                    <span class="badge bg-primary">Borrowed</span>
+                                    break;
+                                default:
+                                    <span class="badge bg-warning text-dark">Under Maintenance</span>
+                                    break;
+                            }
+                        </td>
+                        <td>@item.DateAcquired.ToString("yyyy-MM-dd")</td>
+                        <td class="text-end">
+                            @if (item.Status == EquipmentStatus.Available)
+                            {
+                                <a asp-controller="BorrowRecords" asp-action="Create" asp-route-equipmentId="@item.Id" class="btn btn-sm btn-success">Quick Borrow</a>
+                            }
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Details</a>
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
