@@ -1,0 +1,92 @@
+@model EquipmentBorrowing.Models.BorrowRecord
+@{
+    ViewData["Title"] = "Borrow Record Details";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Borrow Records</a></li>
+        <li class="breadcrumb-item active">Record #@Model.Id</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Borrow Record #@Model.Id</h1>
+    @if (Model.DateReturned is null)
+    {
+        <a asp-action="Return" asp-route-id="@Model.Id" class="btn btn-success">Return Item</a>
+    }
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Record</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-5">Date Borrowed</dt>
+                    <dd class="col-7">@Model.DateBorrowed.ToString("yyyy-MM-dd")</dd>
+                    <dt class="col-5">Due Date</dt>
+                    <dd class="col-7">@Model.DueDate.ToString("yyyy-MM-dd")</dd>
+                    <dt class="col-5">Date Returned</dt>
+                    <dd class="col-7">@(Model.DateReturned?.ToString("yyyy-MM-dd") ?? "Not yet returned")</dd>
+                    <dt class="col-5">Status</dt>
+                    <dd class="col-7">
+                        @if (Model.IsOverdue)
+                        {
+                            <span class="badge bg-danger">Overdue by @((DateTime.Today - Model.DueDate).Days) days</span>
+                        }
+                        else if (Model.DateReturned is not null)
+                        {
+                            <span class="badge bg-secondary">Returned</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-primary">Borrowed</span>
+                        }
+                    </dd>
+                    <dt class="col-5">Condition on Return</dt>
+                    <dd class="col-7">@(Model.ConditionOnReturn?.ToString() ?? "—")</dd>
+                    <dt class="col-5">Remarks</dt>
+                    <dd class="col-7">@(Model.Remarks ?? "—")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-semibold">Equipment</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-5">Name</dt>
+                    <dd class="col-7">@Model.Equipment?.Name</dd>
+                    <dt class="col-5">Asset Tag</dt>
+                    <dd class="col-7 font-monospace">@Model.Equipment?.AssetTag</dd>
+                    <dt class="col-5">Category</dt>
+                    <dd class="col-7">@Model.Equipment?.Category?.Name</dd>
+                    <dt class="col-5">Status</dt>
+                    <dd class="col-7">@Model.Equipment?.Status</dd>
+                </dl>
+                <a asp-controller="Equipment" asp-action="Details" asp-route-id="@Model.EquipmentId" class="btn btn-sm btn-outline-secondary mt-3">View Equipment</a>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Borrower</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-5">Name</dt>
+                    <dd class="col-7">@Model.Borrower?.FullName</dd>
+                    <dt class="col-5">ID Number</dt>
+                    <dd class="col-7 font-monospace">@Model.Borrower?.IdNumber</dd>
+                    <dt class="col-5">Type</dt>
+                    <dd class="col-7">@Model.Borrower?.BorrowerType</dd>
+                    <dt class="col-5">Email</dt>
+                    <dd class="col-7">@Model.Borrower?.Email</dd>
+                </dl>
+                <a asp-controller="Borrowers" asp-action="Details" asp-route-id="@Model.BorrowerId" class="btn btn-sm btn-outline-secondary mt-3">View Borrower</a>
+            </div>
+        </div>
+    </div>
+</div>

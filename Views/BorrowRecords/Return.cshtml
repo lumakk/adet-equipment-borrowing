@@ -1,0 +1,56 @@
+@model EquipmentBorrowing.ViewModels.ReturnViewModel
+@{
+    ViewData["Title"] = "Return Item";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Borrow Records</a></li>
+        <li class="breadcrumb-item active">Return Item</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-1">Return Item</h1>
+@if (ViewBag.RecordInfo is string info)
+{
+    <p class="text-muted mb-4">@info</p>
+}
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form asp-action="Return" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="alert alert-secondary">
+                        Returning this item sets the return date to <strong>@DateTime.Today.ToString("yyyy-MM-dd")</strong>.
+                        If the condition is <strong>Damaged</strong>, the equipment will be marked as <strong>Under Maintenance</strong>.
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ConditionOnReturn" class="form-label"></label>
+                        <select asp-for="ConditionOnReturn" class="form-select" asp-items="Html.GetEnumSelectList<EquipmentCondition>()"></select>
+                        <span asp-validation-for="ConditionOnReturn" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Remarks" class="form-label"></label>
+                        <textarea asp-for="Remarks" class="form-control" rows="3" placeholder="Optional notes about the return"></textarea>
+                        <span asp-validation-for="Remarks" class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success">Confirm Return</button>
+                        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
