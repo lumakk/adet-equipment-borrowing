@@ -1,0 +1,13 @@
+@model EquipmentBorrowing.Models.EquipmentCondition
+@switch (Model)
+{
+    case EquipmentBorrowing.Models.EquipmentCondition.Good:
+        <span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle">Good</span>
+        break;
+    case EquipmentBorrowing.Models.EquipmentCondition.Fair:
+        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle">Fair</span>
+        break;
+    default:
+        <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle">Damaged</span>
+        break;
+}

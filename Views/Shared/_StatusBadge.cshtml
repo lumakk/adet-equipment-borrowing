@@ -1,0 +1,19 @@
+@model EquipmentBorrowing.Models.EquipmentStatus
+@switch (Model)
+{
+    case EquipmentBorrowing.Models.EquipmentStatus.Available:
+        <span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle">
+            <i class="bi bi-check-circle me-1"></i>Available
+        </span>
+        break;
+    case EquipmentBorrowing.Models.EquipmentStatus.Borrowed:
+        <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle">
+            <i class="bi bi-arrow-left-right me-1"></i>Borrowed
+        </span>
+        break;
+    default:
+        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+            <i class="bi bi-tools me-1"></i>Under Maintenance
+        </span>
+        break;
+}

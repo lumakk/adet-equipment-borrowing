@@ -1,5 +1,6 @@
 using EquipmentBorrowing.Data;
 using EquipmentBorrowing.Models;
+using EquipmentBorrowing.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,7 @@ public class EquipmentController : Controller
     private readonly AppDbContext _db;
     public EquipmentController(AppDbContext db) => _db = db;
 
-    public async Task<IActionResult> Index(string? search, int? categoryId, EquipmentStatus? status)
+    public async Task<IActionResult> Index(string? search, int? categoryId, EquipmentStatus? status, int page = 1)
     {
         var query = _db.Equipment.Include(e => e.Category).AsQueryable();
 
@@ -27,7 +28,27 @@ public class EquipmentController : Controller
         ViewBag.Status = status;
         ViewBag.Categories = new SelectList(await _db.Categories.OrderBy(c => c.Name).ToListAsync(), "Id", "Name", categoryId);
 
-        var items = await query.OrderBy(e => e.Name).ToListAsync();
+        const int pageSize = 10;
+        var total = await query.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
+        ViewBag.Pagination = new PaginationViewModel
+        {
+            Page = page,
+            TotalPages = totalPages,
+            RouteValues = new Dictionary<string, string>
+            {
+                ["search"] = search ?? "",
+                ["categoryId"] = categoryId?.ToString() ?? "",
+                ["status"] = status?.ToString() ?? "",
+            },
+        };
+
+        var items = await query.OrderBy(e => e.Name)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
         return View(items);
     }
 

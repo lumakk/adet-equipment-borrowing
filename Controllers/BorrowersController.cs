@@ -10,7 +10,7 @@ public class BorrowersController : Controller
     private readonly AppDbContext _db;
     public BorrowersController(AppDbContext db) => _db = db;
 
-    public async Task<IActionResult> Index(string? search)
+    public async Task<IActionResult> Index(string? search, int page = 1)
     {
         var query = _db.Borrowers.AsQueryable();
 
@@ -18,7 +18,24 @@ public class BorrowersController : Controller
             query = query.Where(b => b.FullName.Contains(search) || b.IdNumber.Contains(search));
 
         ViewBag.Search = search;
-        return View(await query.OrderBy(b => b.FullName).ToListAsync());
+
+        const int pageSize = 10;
+        var total = await query.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
+        ViewBag.Pagination = new ViewModels.PaginationViewModel
+        {
+            Page = page,
+            TotalPages = totalPages,
+            RouteValues = new Dictionary<string, string> { ["search"] = search ?? "" },
+        };
+
+        var items = await query.OrderBy(b => b.FullName)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+        return View(items);
     }
 
     public async Task<IActionResult> Details(int? id)
